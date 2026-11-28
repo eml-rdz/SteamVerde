@@ -4,6 +4,10 @@ using SteamVerde.Api.Data;
 using SteamVerde.Api.Security;
 
 var builder = WebApplication.CreateBuilder(args);
+// Use a predictable local URL even when the project is started without a launch profile.
+if (string.IsNullOrWhiteSpace(builder.Configuration["urls"]))
+    builder.WebHost.UseUrls("http://localhost:5155");
+
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Falta ConnectionStrings:DefaultConnection.");
 

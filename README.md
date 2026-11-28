@@ -54,6 +54,8 @@ flowchart LR
 - SQL Server, por ejemplo SQL Server Express con una instancia llamada `SQLEXPRESS`.
 - Visual Studio, VS Code o cualquier editor para revisar el código.
 
+Al clonar el repositorio, abre la carpeta raíz `PROYECTO_FINAL` (la que contiene `package.json` y `backend`). El archivo `.gitignore` excluye archivos locales como `.env`, `appsettings.Development.json`, `node_modules`, `bin` y `obj`; cada computadora debe crear su propia configuración y restaurar sus dependencias.
+
 ## Instalar y ejecutar
 
 Abre PowerShell en la carpeta del proyecto, la que contiene `package.json` y `backend`:
@@ -77,10 +79,10 @@ Edita `appsettings.Development.json`: define una clave JWT larga y secreta, la c
 Inicia la API en una terminal:
 
 ```powershell
-dotnet run --project backend/SteamVerde.Api
+dotnet run --project backend/SteamVerde.Api --launch-profile http
 ```
 
-En el perfil de desarrollo la API está disponible en `http://localhost:5155`. Al iniciar, conecta con SQL Server, crea las tablas que falten y agrega los datos iniciales cuando la base está vacía.
+La API queda en `http://localhost:5155`. El perfil `http` fija ese puerto; además, si se inicia sin un perfil, el proyecto usa el mismo puerto por defecto. Comprueba que aparezca `Now listening on: http://localhost:5155` en la terminal. Al iniciar, conecta con SQL Server, crea las tablas que falten y agrega los datos iniciales cuando la base está vacía.
 
 ### 2. Configurar e iniciar el frontend
 
@@ -109,7 +111,7 @@ Inicia Vite:
 npm run dev
 ```
 
-Abre en el navegador la dirección local que muestre Vite en la terminal (normalmente `http://localhost:5173`). Mantén ambas terminales abiertas mientras trabajas: una ejecuta la API y la otra el frontend.
+Abre `http://localhost:5173`. El puerto está fijado para coincidir con CORS; si ya está ocupado, Vite avisa y se detiene en vez de usar otro puerto y dejar de conectar con la API. Mantén ambas terminales abiertas mientras trabajas: una ejecuta la API y la otra el frontend.
 
 ### Modo demostración
 
@@ -215,14 +217,17 @@ npm run lint      # Revisa el código frontend con ESLint
 Para ejecutar la API:
 
 ```powershell
-dotnet run --project backend/SteamVerde.Api
+dotnet run --project backend/SteamVerde.Api --launch-profile http
 ```
 
 ## Solución de problemas
 
-- **No conecta a SQL Server:** comprueba que el servicio de SQL Server esté iniciado y que la instancia de `ConnectionStrings:DefaultConnection` coincida con la configurada en SSMS.
-- **La API no está en el puerto esperado:** revisa `backend/SteamVerde.Api/Properties/launchSettings.json` y ajusta `VITE_API_URL` para que coincida.
-- **El navegador muestra un error de red o CORS:** inicia la API y el frontend; utiliza los orígenes locales configurados por el proyecto.
+- **`dotnet` no encuentra el framework o no compila:** instala el .NET 10 SDK y desde la raíz ejecuta `dotnet restore backend/SteamVerde.Api` antes de iniciar.
+- **No conecta a SQL Server o aparece un error al iniciar la API:** confirma que SQL Server Express está instalado y ejecutándose, que `ConnectionStrings:DefaultConnection` coincide con la instancia y que puedes conectarte a ella desde SSMS. La API necesita una base disponible porque crea el esquema y carga los datos al arrancar.
+- **La API no está en el puerto esperado:** arráncala con `dotnet run --project backend/SteamVerde.Api --launch-profile http` y comprueba `http://localhost:5155/api/health`. Si ese puerto está ocupado, cierra la otra aplicación que lo usa.
+- **Vite indica que el puerto 5173 está ocupado:** cierra el proceso que lo ocupa y vuelve a ejecutar `npm run dev`. El proyecto no usa otro puerto automáticamente porque ese cambio requiere actualizar CORS y `VITE_API_URL`.
+- **El navegador muestra un error de red o CORS:** verifica que `http://localhost:5155/api/health` responda, que `.env` tenga `VITE_API_URL=http://localhost:5155` y que abras el frontend en `http://localhost:5173`.
+- **Cambiaste `.env` y sigue usando el valor anterior:** detén Vite con `Ctrl+C` y vuelve a ejecutar `npm run dev`; Vite lee las variables al iniciar.
 - **No aparecen juegos:** comprueba que `VITE_DEMO_MODE=false`, que la URL de API sea correcta y que SQL Server esté disponible. También puedes revisar `GET /api/health` y `GET /api/productos`.
 - **Falla el inicio de sesión de administrador:** revisa el email y contraseña definidos en la configuración local de desarrollo; esa cuenta se carga en la base durante el inicio de la API.
 - **La base ya existía antes de agregar el seed:** detén la API, revisa los datos en SSMS y vuelve a iniciarla. No borres la base si contiene información que quieras conservar.
