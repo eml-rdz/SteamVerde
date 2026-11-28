@@ -1,66 +1,228 @@
 # Steam Verde
 
-Frontend de la tienda de videojuegos Steam Verde, construido con React, Vite y React Router.
+Tienda web de videojuegos con un frontend hecho en React y una API en ASP.NET Core. La API administra usuarios, catálogo, direcciones, carrito y pedidos; SQL Server conserva los datos.
 
-## Iniciar en modo demostración
+## Contenido
 
-```bash
-npm install
-npm run dev
+- [Tecnologías y estructura](#tecnologías-y-estructura)
+- [Requisitos](#requisitos)
+- [Instalar y ejecutar](#instalar-y-ejecutar)
+- [Cómo funciona](#cómo-funciona)
+- [Base de datos](#base-de-datos)
+- [API y rutas](#api-y-rutas)
+- [Frontend: funciones y estado actual](#frontend-funciones-y-estado-actual)
+- [Comandos útiles](#comandos-útiles)
+- [Solución de problemas](#solución-de-problemas)
+
+## Tecnologías y estructura
+
+```text
+PROYECTO_FINAL/
+├── src/                         # Aplicación React
+│   ├── components/              # Encabezado, tarjetas y formularios
+│   ├── data/                    # Catálogo local de demostración
+│   ├── services/                # Llamadas HTTP, autenticación y sesión
+│   ├── App.jsx                  # Rutas y estado principal de la tienda
+│   └── main.jsx                 # Punto de entrada de React
+├── public/                      # Archivos públicos del frontend
+├── backend/SteamVerde.Api/      # API ASP.NET Core y acceso a datos
+│   ├── Controllers/             # Rutas HTTP y reglas de cada operación
+│   ├── Contracts/               # Solicitudes, respuestas y validaciones
+│   ├── Data/                    # DbContext y carga inicial de datos
+│   ├── Models/Entities.cs        # Entidades almacenadas en SQL Server
+│   ├── Security/                # Contraseñas y autenticación JWT
+│   └── Program.cs               # Configuración e inicio de la API
+├── .env.example                 # Ejemplo de configuración del frontend
+└── README.md
 ```
 
-La tienda usa el catálogo de demostración cuando `VITE_DEMO_MODE=true` o no hay una URL de API. Los juegos de muestra están aislados en `src/data/demoProducts.js` y respetan los nombres de campos de la entidad `Producto` del proyecto.
+El recorrido general de una petición es:
 
-## Conectar la API
+```mermaid
+flowchart LR
+    U[Persona usuaria] --> F[Frontend React]
+    F -->|HTTP y JSON| A[API ASP.NET Core]
+    A --> C[Controladores y validaciones]
+    C --> D[Entity Framework Core]
+    D --> S[(SQL Server)]
+```
 
-Copia `.env.example` a `.env` y configura:
+## Requisitos
+
+- Node.js y npm.
+- .NET 10 SDK.
+- SQL Server, por ejemplo SQL Server Express con una instancia llamada `SQLEXPRESS`.
+- Visual Studio, VS Code o cualquier editor para revisar el código.
+
+## Instalar y ejecutar
+
+Abre PowerShell en la carpeta del proyecto, la que contiene `package.json` y `backend`:
+
+```powershell
+cd "C:\Users\ayyyw\Desktop\PROYECTO FINAL\PROYECTO_FINAL"
+```
+
+### 1. Configurar SQL Server y la API
+
+La cadena de conexión predeterminada apunta a `.\SQLEXPRESS` y a la base `SteamVerdeDb`. Si tu instancia tiene otro nombre, cambia `ConnectionStrings:DefaultConnection` en `backend/SteamVerde.Api/appsettings.json`.
+
+La configuración de desarrollo es local y no debe subirse al repositorio. Crea una copia desde el ejemplo:
+
+```powershell
+Copy-Item backend/SteamVerde.Api/appsettings.Development.example.json backend/SteamVerde.Api/appsettings.Development.json
+```
+
+Edita `appsettings.Development.json`: define una clave JWT larga y secreta, la conexión SQL Server y las credenciales de desarrollo del administrador. El `.gitignore` excluye este archivo local. No uses credenciales reales en un repositorio público.
+
+Inicia la API en una terminal:
+
+```powershell
+dotnet run --project backend/SteamVerde.Api
+```
+
+En el perfil de desarrollo la API está disponible en `http://localhost:5155`. Al iniciar, conecta con SQL Server, crea las tablas que falten y agrega los datos iniciales cuando la base está vacía.
+
+### 2. Configurar e iniciar el frontend
+
+En otra terminal, desde la raíz del proyecto, instala las dependencias:
+
+```powershell
+npm install
+```
+
+Crea `.env` a partir del ejemplo y verifica que la API local esté configurada:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Contenido esperado para desarrollo local:
 
 ```dotenv
-VITE_API_URL=https://tu-api-publicada.com
+VITE_API_URL=http://localhost:5155
 VITE_DEMO_MODE=false
 ```
 
-El servicio consulta `GET /api/productos?categoriaId=&buscar=` y `GET /api/categorias`. Las peticiones viven en `src/services`; la URL no está escrita en los componentes.
+Inicia Vite:
 
-## Incluido en esta primera etapa
-
-- Catálogo adaptable con ARC Raiders, HELLDIVERS 2, Resident Evil 2, 3 y 4, y diez juegos más.
-- Búsqueda, filtro por categoría, orden por nombre o precio y detalle de cada producto.
-- Carrito de demostración con cantidades limitadas por stock, subtotal y envío de $99 debajo de $999.
-- Rutas para la tienda, el detalle, el carrito, inicio de sesión y página 404.
-- Mensajes de carga, error y catálogo vacío.
-
-El login y el registro ya llaman a la API, guardan el JWT en el navegador y conservan la sesión al recargar. El checkout, pedidos, direcciones y panel de administración aún requieren conectar sus pantallas a la API.
-
-## Comandos
-
-```bash
+```powershell
 npm run dev
-npm run build
-npm run lint
 ```
 
-## Backend (.NET 10 y SQL Server)
+Abre en el navegador la dirección local que muestre Vite en la terminal (normalmente `http://localhost:5173`). Mantén ambas terminales abiertas mientras trabajas: una ejecuta la API y la otra el frontend.
 
-El backend está en `backend/SteamVerde.Api`. Requiere una instancia SQL Server accesible. La configuración local apunta a `.\SQLEXPRESS`.
+### Modo demostración
 
-1. Copia `backend/SteamVerde.Api/appsettings.Development.example.json` como `appsettings.Development.json` y configura una clave JWT y una contraseña local para el administrador.
-2. Ajusta `ConnectionStrings:DefaultConnection` en `appsettings.json` si tu instancia no se llama `SQLEXPRESS`.
-3. Inicia la API desde la raíz del proyecto:
+Para mostrar el catálogo de muestra sin consultar una API, establece `VITE_DEMO_MODE=true` en `.env`. Los datos están en `src/data/demoProducts.js`. Para volver al catálogo del servidor usa `VITE_DEMO_MODE=false` y confirma que `VITE_API_URL` apunta a la API activa.
 
-   ```powershell
-   dotnet run --project backend/SteamVerde.Api
-   ```
+## Cómo funciona
 
-   La API se inicia en `http://localhost:5155`. Al arrancar crea las tablas si aún no existen y carga seis categorías, los 15 juegos y el administrador configurado.
-4. En otra terminal ejecuta `npm run dev`. El `.env` local apunta a esta API y desactiva el catálogo de demostración.
+### Inicio del servidor y carga de datos
 
-### Rutas implementadas
+`Program.cs` registra los controladores, Entity Framework Core con el proveedor de SQL Server, CORS para el frontend local y el manejador de autenticación Bearer. También ofrece `GET /api/health` para comprobar que la API responde. Durante el inicio se ejecuta `SeedData`: agrega seis categorías, los quince juegos y la cuenta de administrador configurada si todavía no existen.
 
-- Autenticación y perfil: `/api/auth/registro`, `/api/auth/login`, `/api/auth/perfil`.
-- Catálogo y categorías: `/api/productos`, `/api/categorias`, con edición administrativa protegida por rol.
-- Direcciones y carrito del cliente: `/api/direcciones`, `/api/carrito`.
-- Pedidos: `/api/pedidos` y las rutas administrativas bajo `/api/admin`.
-- Estado de servicio: `/api/health`.
+### Catálogo en el navegador
 
-El JWT se envía como `Authorization: Bearer <token>`. Los estados, el stock, el precio al momento de comprar y el envío ($99 debajo de $999; gratis desde $999) se validan en la API. La base de datos local se crea con `EnsureCreated`; para cambios futuros de esquema conviene generar migraciones de EF Core.
+`src/services/productService.js` obtiene productos y categorías de la API. Puede enviar `categoriaId` y `buscar` como filtros. Si está activado el modo demostración, usa el catálogo local en lugar de las llamadas al servidor. Los componentes muestran los resultados, los estados de carga y los errores.
+
+Cada juego contiene `Id`, `Nombre`, `Descripcion`, `Precio`, `Stock`, `ImagenUrl`, `CategoriaId`, `Activo` y `FechaAlta`. Las imágenes del catálogo pueden depender de servicios externos.
+
+### Registro, inicio de sesión y sesión
+
+El formulario de registro envía nombre, apellidos, email, teléfono, contraseña y confirmación a `POST /api/auth/registro`. El inicio de sesión envía email y contraseña a `POST /api/auth/login`. Si los datos son válidos, la API devuelve un token JWT y los datos públicos del usuario.
+
+La API almacena contraseñas como hashes PBKDF2 con sal aleatoria; no devuelve la contraseña ni su hash. El frontend guarda el token y el usuario en `localStorage` bajo la clave `steam-verde.session`. Al hacer peticiones, `src/services/api.js` agrega `Authorization: Bearer <token>`. Al recargar, la aplicación comprueba la sesión con `GET /api/auth/perfil`; cerrar sesión elimina los datos guardados en el navegador. Los tokens duran ocho horas.
+
+### Datos y relaciones
+
+Entity Framework Core convierte las entidades de `Models/Entities.cs` en tablas. `AppDbContext` define índices, restricciones y relaciones. Las entidades principales son:
+
+- `Usuario`: datos de cuenta, rol, estado y hash de contraseña.
+- `Categoria` y `Producto`: organización y detalles del catálogo.
+- `Direccion`: domicilios pertenecientes a un usuario.
+- `Carrito` y `DetalleCarrito`: carrito del usuario y sus productos.
+- `Pedido` y `DetallePedido`: compra, dirección, artículos y precio registrado al comprar.
+
+Los contratos en `Contracts/ApiContracts.cs` validan las entradas, por ejemplo el formato de email, teléfono y código postal, cantidades positivas y confirmación de contraseña.
+
+### Carrito y compra
+
+La API permite añadir, cambiar y quitar productos. Comprueba que el producto esté activo y que haya existencias. Al crear un pedido, valida la dirección y el contenido del carrito, guarda el precio vigente como parte del pedido, descuenta el inventario y vacía el carrito. La operación de compra se ejecuta en una transacción para evitar dejar cambios parciales.
+
+El envío cuesta `$99` si el subtotal es menor a `$999`; desde `$999` es gratis. El cliente puede cancelar un pedido pendiente y el sistema devuelve las unidades al inventario. El administrador puede cambiar estados permitidos y, si cancela un pedido, también se restituye el stock.
+
+## Base de datos
+
+La base y sus archivos viven en SQL Server, fuera del repositorio. El código fuente contiene la configuración para crear el esquema y cargar datos de ejemplo; no contiene la base local ni sus archivos `.mdf`/`.ldf`.
+
+Actualmente el inicio usa `EnsureCreated`, que crea la base y las tablas cuando no existen. No se han configurado migraciones de Entity Framework. `EnsureCreated` no actualiza una base ya creada cuando cambia el modelo; para cambios de esquema habrá que preparar migraciones o recrear la base local de desarrollo con cuidado.
+
+Para revisar las tablas y filas, abre SQL Server Management Studio, conéctate a la misma instancia de la cadena de conexión y expande `Databases > SteamVerdeDb > Tables`. Las tablas se pueden consultar con clic derecho y **Select Top 1000 Rows**.
+
+## API y rutas
+
+Las rutas protegidas requieren `Authorization: Bearer <token>`. Las rutas de administración también requieren el rol `Administrador`. La API devuelve JSON. Los errores de validación suelen responder con `400`; las operaciones protegidas pueden responder `401` sin sesión o `403` sin permisos.
+
+| Método | Ruta | Acceso | Función |
+|---|---|---|---|
+| `GET` | `/api/health` | Público | Estado de la API. |
+| `POST` | `/api/auth/registro` | Público | Crear cuenta de cliente e iniciar sesión. |
+| `POST` | `/api/auth/login` | Público | Validar credenciales y emitir JWT. |
+| `GET` | `/api/auth/perfil` | Usuario | Consultar el perfil de la sesión. |
+| `PUT` | `/api/auth/perfil` | Usuario | Actualizar datos del perfil. |
+| `GET` | `/api/categorias` | Público | Listar categorías activas. |
+| `POST` | `/api/categorias` | Administrador | Crear categoría. |
+| `PUT` | `/api/categorias/{id}` | Administrador | Editar categoría. |
+| `DELETE` | `/api/categorias/{id}` | Administrador | Desactivar categoría. |
+| `GET` | `/api/productos?categoriaId=&buscar=` | Público | Listar y filtrar productos activos. |
+| `GET` | `/api/productos/{id}` | Público | Consultar producto por identificador. |
+| `POST` | `/api/productos` | Administrador | Crear producto. |
+| `PUT` | `/api/productos/{id}` | Administrador | Editar producto. |
+| `DELETE` | `/api/productos/{id}` | Administrador | Desactivar producto. |
+| `GET`, `POST` | `/api/direcciones` | Usuario | Listar y registrar direcciones propias. |
+| `GET`, `PUT`, `DELETE` | `/api/direcciones/{id}` | Usuario | Consultar, editar o eliminar una dirección propia. |
+| `GET` | `/api/carrito` | Usuario | Ver carrito, subtotal, envío y total. |
+| `POST` | `/api/carrito/items` | Usuario | Agregar `{ "productoId": 1, "cantidad": 1 }`. |
+| `PUT` | `/api/carrito/items/{id}` | Usuario | Cambiar cantidad con `{ "cantidad": 2 }`. |
+| `DELETE` | `/api/carrito/items/{id}` | Usuario | Quitar un producto del carrito. |
+| `GET` | `/api/pedidos` | Usuario | Consultar los pedidos propios. |
+| `GET` | `/api/pedidos/{id}` | Usuario | Ver un pedido propio. |
+| `POST` | `/api/pedidos` | Usuario | Crear pedido con `direccionId` y `metodoPago`. |
+| `PUT` | `/api/pedidos/{id}/cancelar` | Usuario | Cancelar pedido pendiente. |
+| `GET` | `/api/admin/pedidos?estado=` | Administrador | Consultar pedidos y filtrar por estado. |
+| `PUT` | `/api/admin/pedidos/{id}/estado` | Administrador | Cambiar estado de pedido. |
+| `GET` | `/api/admin/resumen` | Administrador | Consultar ventas, pedidos y productos con poco stock. |
+
+Los valores aceptados para el método de pago son `Tarjeta`, `Transferencia` y `ContraEntrega`. Los estados posibles son `Pendiente`, `Pagado`, `Enviado`, `Entregado` y `Cancelado`; la API aplica transiciones permitidas.
+
+## Frontend: funciones y estado actual
+
+La aplicación tiene rutas para `/` (tienda), `/juego/:productId` (detalle), `/carrito`, `/iniciar-sesion`, `/registro` y una página para rutas no encontradas. Incluye búsqueda, filtro por categoría, orden por nombre o precio y catálogo adaptable con 15 juegos, entre ellos ARC Raiders, HELLDIVERS 2 y Resident Evil 2, 3 y 4.
+
+El catálogo y los formularios de inicio de sesión y registro se comunican con la API. El carrito que se ve en el frontend todavía es de demostración y mantiene estado local; las rutas de carrito, compra, direcciones, pedidos y administración existen en el backend, pero sus pantallas aún no están conectadas a ellas. Por eso, algunas operaciones disponibles en la API no se pueden realizar todavía desde la interfaz.
+
+## Comandos útiles
+
+Desde la raíz del proyecto:
+
+```powershell
+npm run dev       # Inicia el servidor de desarrollo de Vite
+npm run build     # Genera la versión de producción en dist/
+npm run preview   # Sirve localmente la compilación de dist/
+npm run lint      # Revisa el código frontend con ESLint
+```
+
+Para ejecutar la API:
+
+```powershell
+dotnet run --project backend/SteamVerde.Api
+```
+
+## Solución de problemas
+
+- **No conecta a SQL Server:** comprueba que el servicio de SQL Server esté iniciado y que la instancia de `ConnectionStrings:DefaultConnection` coincida con la configurada en SSMS.
+- **La API no está en el puerto esperado:** revisa `backend/SteamVerde.Api/Properties/launchSettings.json` y ajusta `VITE_API_URL` para que coincida.
+- **El navegador muestra un error de red o CORS:** inicia la API y el frontend; utiliza los orígenes locales configurados por el proyecto.
+- **No aparecen juegos:** comprueba que `VITE_DEMO_MODE=false`, que la URL de API sea correcta y que SQL Server esté disponible. También puedes revisar `GET /api/health` y `GET /api/productos`.
+- **Falla el inicio de sesión de administrador:** revisa el email y contraseña definidos en la configuración local de desarrollo; esa cuenta se carga en la base durante el inicio de la API.
+- **La base ya existía antes de agregar el seed:** detén la API, revisa los datos en SSMS y vuelve a iniciarla. No borres la base si contiene información que quieras conservar.
