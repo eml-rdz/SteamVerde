@@ -30,7 +30,7 @@ El servicio consulta `GET /api/productos?categoriaId=&buscar=` y `GET /api/categ
 - Rutas para la tienda, el detalle, el carrito, inicio de sesión y página 404.
 - Mensajes de carga, error y catálogo vacío.
 
-El login, registro, checkout, pedidos, direcciones y panel de administración requieren completar la integración con la API descrita en el documento de requisitos.
+El login y el registro ya llaman a la API, guardan el JWT en el navegador y conservan la sesión al recargar. El checkout, pedidos, direcciones y panel de administración aún requieren conectar sus pantallas a la API.
 
 ## Comandos
 
@@ -39,3 +39,28 @@ npm run dev
 npm run build
 npm run lint
 ```
+
+## Backend (.NET 10 y SQL Server)
+
+El backend está en `backend/SteamVerde.Api`. Requiere una instancia SQL Server accesible. La configuración local apunta a `.\SQLEXPRESS`.
+
+1. Copia `backend/SteamVerde.Api/appsettings.Development.example.json` como `appsettings.Development.json` y configura una clave JWT y una contraseña local para el administrador.
+2. Ajusta `ConnectionStrings:DefaultConnection` en `appsettings.json` si tu instancia no se llama `SQLEXPRESS`.
+3. Inicia la API desde la raíz del proyecto:
+
+   ```powershell
+   dotnet run --project backend/SteamVerde.Api
+   ```
+
+   La API se inicia en `http://localhost:5155`. Al arrancar crea las tablas si aún no existen y carga seis categorías, los 15 juegos y el administrador configurado.
+4. En otra terminal ejecuta `npm run dev`. El `.env` local apunta a esta API y desactiva el catálogo de demostración.
+
+### Rutas implementadas
+
+- Autenticación y perfil: `/api/auth/registro`, `/api/auth/login`, `/api/auth/perfil`.
+- Catálogo y categorías: `/api/productos`, `/api/categorias`, con edición administrativa protegida por rol.
+- Direcciones y carrito del cliente: `/api/direcciones`, `/api/carrito`.
+- Pedidos: `/api/pedidos` y las rutas administrativas bajo `/api/admin`.
+- Estado de servicio: `/api/health`.
+
+El JWT se envía como `Authorization: Bearer <token>`. Los estados, el stock, el precio al momento de comprar y el envío ($99 debajo de $999; gratis desde $999) se validan en la API. La base de datos local se crea con `EnsureCreated`; para cambios futuros de esquema conviene generar migraciones de EF Core.

@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import Header from './components/Header'
+import AuthModal from './components/AuthModal'
 import ProductCard from './components/ProductCard'
 import { DEMO_MODE } from './services/api'
+import { getProfile } from './services/authService'
 import { getCategories, getProducts } from './services/productService'
+import { clearSession, readSession, saveSession } from './services/sessionStorage'
 import './App.css'
 
 const peso = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 })
@@ -19,12 +22,31 @@ function Storefront() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [cart, setCart] = useState([])
+  const [user, setUser] = useState(() => readSession()?.usuario || null)
   const [saved, setSaved] = useState([])
   const [toast, setToast] = useState('')
   const selectedRoute = location.pathname.match(/^\/juego\/(\d+)$/)
   const selected = selectedRoute ? products.find((product) => String(product.id) === selectedRoute[1]) : null
-  const authOpen = location.pathname === '/iniciar-sesion'
+  const authOpen = location.pathname === '/iniciar-sesion' || location.pathname === '/registro'
+  const authMode = location.pathname === '/registro' ? 'register' : 'login'
   const cartOpen = location.pathname === '/carrito'
+
+  useEffect(() => {
+    const session = readSession()
+    if (!session?.token) return undefined
+    let active = true
+    getProfile()
+      .then((profile) => {
+        if (active) {
+          saveSession({ ...session, usuario: profile })
+          setUser(profile)
+        }
+      })
+      .catch(() => {
+        if (active) { clearSession(); setUser(null) }
+      })
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -88,6 +110,18 @@ function Storefront() {
   }
 
   function openSignIn() { navigate('/iniciar-sesion') }
+  function handleAuthenticated(session) {
+    saveSession(session)
+    setUser(session.usuario)
+    navigate('/')
+    setToast(`¡Hola, ${session.usuario.nombre}! Ya iniciaste sesión.`)
+  }
+  function handleSignOut() {
+    clearSession()
+    setUser(null)
+    setToast('Cerraste sesión.')
+  }
+  function changeAuthMode(mode) { navigate(mode === 'register' ? '/registro' : '/iniciar-sesion') }
   function openProduct(product) { navigate(`/juego/${product.id}`) }
   function closeProduct() { navigate('/') }
   function closeAuth() { navigate('/') }
@@ -98,7 +132,7 @@ function Storefront() {
   return (
     <div className="store-shell" id="inicio">
       <div className="announcement"><span className="announcement-dot" /> JUEGA MÁS. PAGA MENOS. <a href="#catalogo">Descubre la colección <span>↗</span></a></div>
-      <Header search={search} onSearch={setSearch} cartCount={cartCount} onCartOpen={() => navigate('/carrito')} onSignIn={openSignIn} />
+      <Header search={search} onSearch={setSearch} cartCount={cartCount} user={user} onCartOpen={() => navigate('/carrito')} onSignIn={openSignIn} onSignOut={handleSignOut} />
       <main>
         <section className="hero-section">
           <div className="hero-copy"><div className="eyebrow"><span>✳</span> TU PRÓXIMA AVENTURA EMPIEZA AQUÍ</div><h1>Elige tu<br /><em>siguiente</em> mundo.</h1><p>Grandes historias, mundos increíbles y precios que se sienten bien. Encuentra tu próximo favorito.</p><a className="hero-cta" href="#catalogo">Explorar juegos <span>↘</span></a><div className="hero-footnote"><span className="mini-avatars"><i>J</i><i>M</i><i>A</i></span><span>Una comunidad de <b>gamers</b><br />que sabe lo que le gusta</span></div></div>
@@ -122,7 +156,7 @@ function Storefront() {
 
       {selected && <div className="overlay" onMouseDown={(event) => event.target === event.currentTarget && closeProduct()}><section className="detail-modal" role="dialog" aria-modal="true" aria-label={`Detalle de ${selected.nombre}`}><button className="close-button modal-close" onClick={closeProduct} aria-label="Cerrar detalle">×</button><div className="detail-cover"><img src={selected.imagenUrl} alt={`Portada de ${selected.nombre}`} onError={(event) => { event.currentTarget.style.display = 'none' }} /></div><div className="detail-copy"><span className="eyebrow">{categoryName(selected.categoriaId)} · PC</span><h2>{selected.nombre}</h2><p className="detail-developer">Desarrollado por {selected.developer || 'Steam Verde'}</p><p className="detail-description">{selected.descripcion}</p><div className="detail-stock"><span className="online-dot" /> {selected.stock > 0 ? `${selected.stock} disponibles` : 'Agotado'}</div><div className="detail-purchase"><strong>{peso.format(selected.precio)}</strong><button className="checkout-button" disabled={selected.stock <= 0} onClick={() => { addToCart(selected); closeProduct() }}>Agregar al carrito <span>＋</span></button></div><small>Licencia digital · Entrega rápida</small></div></section></div>}
 
-      {authOpen && <div className="overlay" onMouseDown={(event) => event.target === event.currentTarget && closeAuth()}><section className="auth-modal" role="dialog" aria-modal="true" aria-label="Iniciar sesión"><button className="close-button modal-close" onClick={closeAuth} aria-label="Cerrar">×</button><div className="brand-mark auth-mark">S<span>V</span></div><span className="eyebrow">QUÉ BUENO VERTE</span><h2>Inicia sesión</h2><p>El acceso de clientes estará disponible cuando conectemos el servicio de autenticación.</p><label>Correo electrónico<input type="email" placeholder="hola@ejemplo.com" /></label><label>Contraseña<input type="password" placeholder="Tu contraseña" /></label><button className="checkout-button" onClick={() => setToast('El inicio de sesión requiere conexión con la API.')}>Entrar <span>→</span></button><small>¿Aún no tienes cuenta? El registro se habilitará junto con la API.</small></section></div>}
+      {authOpen && <AuthModal mode={authMode} onModeChange={changeAuthMode} onClose={closeAuth} onAuthenticated={handleAuthenticated} />}
       {toast && <div className="toast" role="status"><span>✓</span> {toast}</div>}
     </div>
   )
@@ -134,5 +168,5 @@ function NotFound() {
 }
 
 export default function App() {
-  return <Routes><Route path="/" element={<Storefront />} /><Route path="/juego/:productId" element={<Storefront />} /><Route path="/carrito" element={<Storefront />} /><Route path="/iniciar-sesion" element={<Storefront />} /><Route path="*" element={<NotFound />} /></Routes>
+  return <Routes><Route path="/" element={<Storefront />} /><Route path="/juego/:productId" element={<Storefront />} /><Route path="/carrito" element={<Storefront />} /><Route path="/iniciar-sesion" element={<Storefront />} /><Route path="/registro" element={<Storefront />} /><Route path="*" element={<NotFound />} /></Routes>
 }

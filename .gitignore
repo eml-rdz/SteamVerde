@@ -14,6 +14,14 @@ dist-ssr
 .env
 .env.*
 !.env.example
+.nuget/packages/
+.dotnet-cli/
+.dotnet-appdata/
+backend/**/bin/
+backend/**/obj/
+backend/**/appsettings.Development.json
+backend/**/*.mdf
+backend/**/*.ldf
 
 # Editor directories and files
 .vscode/*
