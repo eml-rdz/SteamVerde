@@ -8,6 +8,15 @@ var builder = WebApplication.CreateBuilder(args);
 if (string.IsNullOrWhiteSpace(builder.Configuration["urls"]))
     builder.WebHost.UseUrls("http://localhost:5155");
 
+if (string.IsNullOrWhiteSpace(builder.Configuration["Jwt:Secret"]))
+{
+    if (!builder.Environment.IsDevelopment())
+        throw new InvalidOperationException("Falta Jwt:Secret. Configúrala en el entorno antes de iniciar la API.");
+
+    // Local-only fallback so a fresh clone can register and sign in during development.
+    builder.Configuration["Jwt:Secret"] = "steam-verde-development-only-key-change-before-deployment-2026";
+}
+
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Falta ConnectionStrings:DefaultConnection.");
 

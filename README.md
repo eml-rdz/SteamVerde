@@ -68,13 +68,15 @@ cd "RUTA DEL PROYECTO"
 
 La cadena de conexión predeterminada apunta a `.\SQLEXPRESS` y a la base `SteamVerdeDb`. Si tu instancia tiene otro nombre, cambia `ConnectionStrings:DefaultConnection` en `backend/SteamVerde.Api/appsettings.json`.
 
-La configuración de desarrollo es local y no debe subirse al repositorio. Crea una copia desde el ejemplo:
+En el perfil local `Development`, la API incluye una clave JWT de desarrollo para permitir registro e inicio de sesión en un clon nuevo. Esa clave solo se usa en desarrollo; producción exige configurar `Jwt:Secret` mediante una variable de entorno o una configuración segura.
+
+Si tu SQL Server no usa `SQLEXPRESS` o quieres configurar una cuenta administradora local, crea una configuración propia copiando el ejemplo:
 
 ```powershell
 Copy-Item backend/SteamVerde.Api/appsettings.Development.example.json backend/SteamVerde.Api/appsettings.Development.json
 ```
 
-Edita `appsettings.Development.json`: define una clave JWT larga y secreta, la conexión SQL Server y las credenciales de desarrollo del administrador. El `.gitignore` excluye este archivo local. No uses credenciales reales en un repositorio público.
+Edita `appsettings.Development.json` con tu cadena de conexión y las credenciales locales del administrador. Puedes definir allí tu propia clave JWT para reemplazar la clave de desarrollo. El `.gitignore` excluye este archivo local. No subas credenciales reales al repositorio.
 
 Inicia la API en una terminal:
 
@@ -223,6 +225,14 @@ dotnet run --project backend/SteamVerde.Api --launch-profile http
 ## Solución de problemas
 
 - **`dotnet` no encuentra el framework o no compila:** instala el .NET 10 SDK y desde la raíz ejecuta `dotnet restore backend/SteamVerde.Api` antes de iniciar.
+- **La API muestra `Configura Jwt:Secret`:** primero inicia con `dotnet run --project backend/SteamVerde.Api --launch-profile http`, que activa `Development` y usa la clave local de desarrollo. Si el mensaje continúa (por ejemplo, si tu copia todavía no incluye ese ajuste), desde la raíz del repositorio crea el archivo de configuración local y vuelve a iniciar la API:
+
+  ```powershell
+  Copy-Item backend/SteamVerde.Api/appsettings.Development.example.json backend/SteamVerde.Api/appsettings.Development.json
+  dotnet run --project backend/SteamVerde.Api --launch-profile http
+  ```
+
+  `appsettings.Development.json` está excluido de Git porque es configuración local; no lo subas al repositorio. Fuera del perfil `Development`, configura `Jwt__Secret` mediante una variable de entorno segura.
 - **No conecta a SQL Server o aparece un error al iniciar la API:** confirma que SQL Server Express está instalado y ejecutándose, que `ConnectionStrings:DefaultConnection` coincide con la instancia y que puedes conectarte a ella desde SSMS. La API necesita una base disponible porque crea el esquema y carga los datos al arrancar.
 - **La API no está en el puerto esperado:** arráncala con `dotnet run --project backend/SteamVerde.Api --launch-profile http` y comprueba `http://localhost:5155/api/health`. Si ese puerto está ocupado, cierra la otra aplicación que lo usa.
 - **Vite indica que el puerto 5173 está ocupado:** cierra el proceso que lo ocupa y vuelve a ejecutar `npm run dev`. El proyecto no usa otro puerto automáticamente porque ese cambio requiere actualizar CORS y `VITE_API_URL`.
