@@ -1,6 +1,6 @@
 import { getToken } from './sessionStorage'
 
-const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
+const API_URL = (import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:5155' : '')).replace(/\/$/, '')
 export const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true' || !API_URL
 
 export async function apiRequest(path, options = {}) {

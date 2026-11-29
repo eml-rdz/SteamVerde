@@ -61,7 +61,7 @@ Al clonar el repositorio, abre la carpeta raíz `PROYECTO_FINAL` (la que contien
 Abre PowerShell en la carpeta del proyecto, la que contiene `package.json` y `backend`:
 
 ```powershell
-cd "C:\Users\ayyyw\Desktop\PROYECTO FINAL\PROYECTO_FINAL"
+cd "RUTA DEL PROYECTO"
 ```
 
 ### 1. Configurar SQL Server y la API
@@ -115,7 +115,7 @@ Abre `http://localhost:5173`. El puerto está fijado para coincidir con CORS; si
 
 ### Modo demostración
 
-Para mostrar el catálogo de muestra sin consultar una API, establece `VITE_DEMO_MODE=true` en `.env`. Los datos están en `src/data/demoProducts.js`. Para volver al catálogo del servidor usa `VITE_DEMO_MODE=false` y confirma que `VITE_API_URL` apunta a la API activa.
+En desarrollo, si no existe `.env` o no se define `VITE_API_URL`, el frontend usa por defecto `http://localhost:5155`; así puede conectarse a la API después de clonar sin crear ese archivo. Copiar `.env.example` es útil para cambiar esa dirección o activar el modo demostración. Para mostrar el catálogo local sin API, establece `VITE_DEMO_MODE=true`; los datos están en `src/data/demoProducts.js`. Para volver al servidor usa `VITE_DEMO_MODE=false` y confirma que la API esté activa.
 
 ## Cómo funciona
 
@@ -226,7 +226,7 @@ dotnet run --project backend/SteamVerde.Api --launch-profile http
 - **No conecta a SQL Server o aparece un error al iniciar la API:** confirma que SQL Server Express está instalado y ejecutándose, que `ConnectionStrings:DefaultConnection` coincide con la instancia y que puedes conectarte a ella desde SSMS. La API necesita una base disponible porque crea el esquema y carga los datos al arrancar.
 - **La API no está en el puerto esperado:** arráncala con `dotnet run --project backend/SteamVerde.Api --launch-profile http` y comprueba `http://localhost:5155/api/health`. Si ese puerto está ocupado, cierra la otra aplicación que lo usa.
 - **Vite indica que el puerto 5173 está ocupado:** cierra el proceso que lo ocupa y vuelve a ejecutar `npm run dev`. El proyecto no usa otro puerto automáticamente porque ese cambio requiere actualizar CORS y `VITE_API_URL`.
-- **El navegador muestra un error de red o CORS:** verifica que `http://localhost:5155/api/health` responda, que `.env` tenga `VITE_API_URL=http://localhost:5155` y que abras el frontend en `http://localhost:5173`.
+- **El navegador muestra un error de red o CORS:** verifica que `http://localhost:5155/api/health` responda y que abras el frontend en `http://localhost:5173`. Si configuraste un `.env`, revisa que `VITE_API_URL=http://localhost:5155` y reinicia Vite.
 - **Cambiaste `.env` y sigue usando el valor anterior:** detén Vite con `Ctrl+C` y vuelve a ejecutar `npm run dev`; Vite lee las variables al iniciar.
 - **No aparecen juegos:** comprueba que `VITE_DEMO_MODE=false`, que la URL de API sea correcta y que SQL Server esté disponible. También puedes revisar `GET /api/health` y `GET /api/productos`.
 - **Falla el inicio de sesión de administrador:** revisa el email y contraseña definidos en la configuración local de desarrollo; esa cuenta se carga en la base durante el inicio de la API.
