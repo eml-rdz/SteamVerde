@@ -61,7 +61,7 @@ Al clonar el repositorio, abre la carpeta raíz `PROYECTO_FINAL` (la que contien
 Abre PowerShell en la carpeta del proyecto, la que contiene `package.json` y `backend`:
 
 ```powershell
-cd "C:\Users\ayyyw\Desktop\PROYECTO FINAL\PROYECTO_FINAL"
+cd "RUTA DEL PROYECTO"
 ```
 
 ### 1. Configurar SQL Server y la API
