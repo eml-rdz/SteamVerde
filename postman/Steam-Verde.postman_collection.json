@@ -1,0 +1,214 @@
+{
+  "info": {
+    "name": "Steam Verde API",
+    "description": "Colección de pruebas por módulo. Inicia la API en http://localhost:5155. Ejecuta login de cliente o administrador para guardar el token en variables de colección. Usa datos locales de desarrollo; no agregues credenciales reales.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Autenticación",
+      "item": [
+        {
+          "name": "Registrar cliente",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Cliente\",\n  \"apellidos\": \"Demo\",\n  \"email\": \"{{customerEmail}}\",\n  \"telefono\": \"4771234567\",\n  \"password\": \"{{customerPassword}}\",\n  \"confirmarPassword\": \"{{customerPassword}}\"\n}" },
+            "url": "{{baseUrl}}/api/auth/registro"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 200 || pm.response.code === 201) pm.collectionVariables.set('token', pm.response.json().token)"] } }]
+        },
+        {
+          "name": "Iniciar sesión cliente",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}" },
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 200) pm.collectionVariables.set('token', pm.response.json().token)"] } }]
+        },
+        {
+          "name": "Iniciar sesión administrador local",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}" },
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 200) pm.collectionVariables.set('adminToken', pm.response.json().token)"] } }]
+        },
+        {
+          "name": "Consultar perfil",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/auth/perfil" },
+          "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }
+        },
+        {
+          "name": "Actualizar perfil",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Cliente\",\n  \"apellidos\": \"Demo actualizado\",\n  \"email\": \"{{customerEmail}}\",\n  \"telefono\": \"4771234567\"\n}" },
+            "url": "{{baseUrl}}/api/auth/perfil"
+          },
+          "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] }
+        }
+      ]
+    },
+    {
+      "name": "Catálogo público",
+      "item": [
+        { "name": "Listar categorías", "request": { "method": "GET", "url": "{{baseUrl}}/api/categorias" } },
+        { "name": "Listar y buscar productos", "request": { "method": "GET", "url": "{{baseUrl}}/api/productos?categoriaId={{categoryId}}&buscar=" } },
+        { "name": "Consultar producto", "request": { "method": "GET", "url": "{{baseUrl}}/api/productos/{{productId}}" } },
+        { "name": "Health check", "request": { "method": "GET", "url": "{{baseUrl}}/api/health" } }
+      ]
+    },
+    {
+      "name": "Cliente",
+      "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+      "item": [
+        {
+          "name": "Direcciones",
+          "item": [
+            { "name": "Listar", "request": { "method": "GET", "url": "{{baseUrl}}/api/direcciones" } },
+            { "name": "Consultar una", "request": { "method": "GET", "url": "{{baseUrl}}/api/direcciones/{{addressId}}" } },
+            { "name": "Crear", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"calle\": \"Calle de prueba\",\n  \"numeroExterior\": \"123\",\n  \"numeroInterior\": null,\n  \"colonia\": \"Centro\",\n  \"ciudad\": \"León\",\n  \"estado\": \"Guanajuato\",\n  \"codigoPostal\": \"37000\",\n  \"referencias\": \"Casa de prueba\",\n  \"predeterminada\": true\n}" }, "url": "{{baseUrl}}/api/direcciones" } },
+            { "name": "Actualizar", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"calle\": \"Calle actualizada\",\n  \"numeroExterior\": \"123\",\n  \"numeroInterior\": null,\n  \"colonia\": \"Centro\",\n  \"ciudad\": \"León\",\n  \"estado\": \"Guanajuato\",\n  \"codigoPostal\": \"37000\",\n  \"referencias\": \"Actualizada\",\n  \"predeterminada\": true\n}" }, "url": "{{baseUrl}}/api/direcciones/{{addressId}}" } },
+            { "name": "Eliminar", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/direcciones/{{addressId}}" } }
+          ]
+        },
+        {
+          "name": "Carrito",
+          "item": [
+            { "name": "Consultar", "request": { "method": "GET", "url": "{{baseUrl}}/api/carrito" } },
+            { "name": "Agregar producto", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"productoId\": {{productId}},\n  \"cantidad\": 1\n}" }, "url": "{{baseUrl}}/api/carrito/items" } },
+            { "name": "Cambiar cantidad", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"cantidad\": 2\n}" }, "url": "{{baseUrl}}/api/carrito/items/{{cartItemId}}" } },
+            { "name": "Quitar producto", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/carrito/items/{{cartItemId}}" } }
+          ]
+        },
+        {
+          "name": "Pedidos",
+          "item": [
+            { "name": "Crear pedido (checkout)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"direccionId\": {{addressId}},\n  \"metodoPago\": \"Tarjeta\"\n}" }, "url": "{{baseUrl}}/api/pedidos" } },
+            { "name": "Mis pedidos", "request": { "method": "GET", "url": "{{baseUrl}}/api/pedidos" } },
+            { "name": "Consultar pedido", "request": { "method": "GET", "url": "{{baseUrl}}/api/pedidos/{{orderId}}" } },
+            { "name": "Cancelar pedido pendiente", "request": { "method": "PUT", "url": "{{baseUrl}}/api/pedidos/{{orderId}}/cancelar" } }
+          ]
+        },
+        {
+          "name": "Casos de error y atomicidad",
+          "item": [
+            {
+              "name": "Correo duplicado (crear primero el cliente)",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Cliente\",\n  \"apellidos\": \"Demo\",\n  \"email\": \"{{customerEmail}}\",\n  \"telefono\": \"4771234567\",\n  \"password\": \"{{customerPassword}}\",\n  \"confirmarPassword\": \"{{customerPassword}}\"\n}" },
+                "url": "{{baseUrl}}/api/auth/registro",
+                "auth": { "type": "noauth" }
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Correo duplicado devuelve 409', () => pm.response.to.have.status(409))"] } }]
+            },
+            {
+              "name": "Carrito sin token devuelve 401",
+              "request": { "method": "GET", "url": "{{baseUrl}}/api/carrito", "auth": { "type": "noauth" } },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Sin token devuelve 401', () => pm.response.to.have.status(401))"] } }]
+            },
+            {
+              "name": "Stock insuficiente al agregar",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"productoId\": {{productId}},\n  \"cantidad\": {{excessQuantity}}\n}" },
+                "url": "{{baseUrl}}/api/carrito/items"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Stock insuficiente devuelve 409', () => pm.response.to.have.status(409))"] } }]
+            },
+            {
+              "name": "Pedido de otra cuenta no es visible",
+              "request": { "method": "GET", "url": "{{baseUrl}}/api/pedidos/{{otherUserOrderId}}" },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Recurso ajeno devuelve 404', () => pm.response.to.have.status(404))"] } }]
+            },
+            {
+              "name": "Atomicidad paso 1: agregar una unidad antes de cambiar el stock en Admin",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"productoId\": {{productId}},\n  \"cantidad\": 1\n}" },
+                "url": "{{baseUrl}}/api/carrito/items"
+              }
+            },
+            {
+              "name": "Atomicidad paso 3: checkout con stock agotado debe devolver 409",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\n  \"direccionId\": {{addressId}},\n  \"metodoPago\": \"Tarjeta\"\n}" },
+                "url": "{{baseUrl}}/api/pedidos"
+              },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Checkout sin stock devuelve 409', () => pm.response.to.have.status(409))"] } }]
+            },
+            {
+              "name": "Atomicidad paso 4: el carrito debe seguir con su artículo",
+              "request": { "method": "GET", "url": "{{baseUrl}}/api/carrito" },
+              "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('El artículo sigue en el carrito', () => pm.expect(pm.response.json().items.length).to.be.greaterThan(0))"] } }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Administrador",
+      "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+      "item": [
+        {
+          "name": "Categorías",
+          "item": [
+            { "name": "Listar todas (incluye inactivas)", "request": { "method": "GET", "url": "{{baseUrl}}/api/categorias?incluirInactivas=true" } },
+            { "name": "Crear", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Prueba\",\n  \"descripcion\": \"Categoría de prueba\",\n  \"activa\": true\n}" }, "url": "{{baseUrl}}/api/categorias" } },
+            { "name": "Actualizar", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Prueba actualizada\",\n  \"descripcion\": \"Categoría editada\",\n  \"activa\": true\n}" }, "url": "{{baseUrl}}/api/categorias/{{categoryId}}" } },
+            { "name": "Desactivar", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/categorias/{{categoryId}}" } }
+          ]
+        },
+        {
+          "name": "Productos",
+          "item": [
+            { "name": "Listar todos (incluye inactivos)", "request": { "method": "GET", "url": "{{baseUrl}}/api/productos?incluirInactivos=true" } },
+            { "name": "Crear", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Juego de prueba\",\n  \"descripcion\": \"Descripción de prueba\",\n  \"precio\": 99.00,\n  \"stock\": 10,\n  \"imagenUrl\": \"https://example.com/cover.jpg\",\n  \"categoriaId\": {{categoryId}},\n  \"activo\": true\n}" }, "url": "{{baseUrl}}/api/productos" } },
+            { "name": "Actualizar", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Juego de prueba editado\",\n  \"descripcion\": \"Descripción actualizada\",\n  \"precio\": 129.00,\n  \"stock\": 12,\n  \"imagenUrl\": \"https://example.com/cover.jpg\",\n  \"categoriaId\": {{categoryId}},\n  \"activo\": true\n}" }, "url": "{{baseUrl}}/api/productos/{{productId}}" } },
+            { "name": "Desactivar", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/productos/{{productId}}" } }
+            ,{ "name": "Atomicidad paso 2: poner stock en 0 antes del checkout", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"ARC Raiders\",\n  \"descripcion\": \"Reúne recursos y sobrevive a máquinas letales en un mundo devastado.\",\n  \"precio\": 799,\n  \"stock\": 0,\n  \"imagenUrl\": \"https://cdn.akamai.steamstatic.com/steam/apps/1808500/library_600x900_2x.jpg\",\n  \"categoriaId\": 1,\n  \"activo\": true\n}" }, "url": "{{baseUrl}}/api/productos/{{productId}}" } },
+            { "name": "Atomicidad paso 5: restaurar stock del producto de muestra", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"ARC Raiders\",\n  \"descripcion\": \"Reúne recursos y sobrevive a máquinas letales en un mundo devastado.\",\n  \"precio\": 799,\n  \"stock\": {{originalStock}},\n  \"imagenUrl\": \"https://cdn.akamai.steamstatic.com/steam/apps/1808500/library_600x900_2x.jpg\",\n  \"categoriaId\": 1,\n  \"activo\": true\n}" }, "url": "{{baseUrl}}/api/productos/{{productId}}" } }
+          ]
+        },
+        {
+          "name": "Pedidos y resumen",
+          "item": [
+            { "name": "Listar por estado", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/pedidos?estado={{orderStatus}}" } },
+            { "name": "Cambiar estado", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"estado\": \"Pagado\"\n}" }, "url": "{{baseUrl}}/api/admin/pedidos/{{orderId}}/estado" } },
+            { "name": "Resumen", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/resumen" } }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5155" },
+    { "key": "token", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "customerEmail", "value": "cliente@steamverde.local" },
+    { "key": "customerPassword", "value": "ClienteDemo2026!" },
+    { "key": "adminEmail", "value": "admin@steamverde.local" },
+    { "key": "adminPassword", "value": "SteamVerdeAdmin2026!" },
+    { "key": "categoryId", "value": "1" },
+    { "key": "productId", "value": "1" },
+    { "key": "addressId", "value": "1" },
+    { "key": "cartItemId", "value": "1" },
+    { "key": "orderId", "value": "1" },
+    { "key": "orderStatus", "value": "Pendiente" }
+    ,{ "key": "excessQuantity", "value": "1000" },
+    { "key": "otherUserOrderId", "value": "999999" },
+    { "key": "originalStock", "value": "18" }
+  ]
+}

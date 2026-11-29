@@ -8,8 +8,6 @@ public static class SeedData
 {
     public static async Task InitializeAsync(AppDbContext db, IConfiguration configuration, PasswordService passwords)
     {
-        await db.Database.EnsureCreatedAsync();
-
         if (!await db.Categorias.AnyAsync())
         {
             db.Categorias.AddRange(

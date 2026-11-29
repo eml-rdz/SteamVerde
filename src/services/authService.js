@@ -17,3 +17,10 @@ export function register(fields) {
 export function getProfile() {
   return apiRequest('/api/auth/perfil')
 }
+
+export function updateProfile(profile) {
+  return apiRequest('/api/auth/perfil', {
+    method: 'PUT',
+    body: JSON.stringify(profile),
+  })
+}
