@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Steam Verde API",
-    "description": "Colección de pruebas por módulo. Inicia la API en http://localhost:5155. Ejecuta login de cliente o administrador para guardar el token en variables de colección. Usa datos locales de desarrollo; no agregues credenciales reales.",
+    "description": "Colección de pruebas por módulo. Importa y activa postman/Steam-Verde-Local.postman_environment.json. La URL base y los tokens se guardan en el entorno activo. Inicia la API en http://localhost:5155. Usa datos locales de desarrollo; no agregues credenciales reales.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -16,7 +16,7 @@
             "body": { "mode": "raw", "raw": "{\n  \"nombre\": \"Cliente\",\n  \"apellidos\": \"Demo\",\n  \"email\": \"{{customerEmail}}\",\n  \"telefono\": \"4771234567\",\n  \"password\": \"{{customerPassword}}\",\n  \"confirmarPassword\": \"{{customerPassword}}\"\n}" },
             "url": "{{baseUrl}}/api/auth/registro"
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 200 || pm.response.code === 201) pm.collectionVariables.set('token', pm.response.json().token)"] } }]
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 200 || pm.response.code === 201) { const token = pm.response.json().token; pm.environment.set('token', token); pm.collectionVariables.set('token', token) }"] } }]
         },
         {
           "name": "Iniciar sesión cliente",
@@ -26,7 +26,7 @@
             "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}" },
             "url": "{{baseUrl}}/api/auth/login"
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 200) pm.collectionVariables.set('token', pm.response.json().token)"] } }]
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 200) { const token = pm.response.json().token; pm.environment.set('token', token); pm.collectionVariables.set('token', token) }"] } }]
         },
         {
           "name": "Iniciar sesión administrador local",
@@ -36,7 +36,7 @@
             "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}" },
             "url": "{{baseUrl}}/api/auth/login"
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 200) pm.collectionVariables.set('adminToken', pm.response.json().token)"] } }]
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 200) { const token = pm.response.json().token; pm.environment.set('adminToken', token); pm.collectionVariables.set('adminToken', token) }"] } }]
         },
         {
           "name": "Consultar perfil",

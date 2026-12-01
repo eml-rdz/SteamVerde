@@ -138,7 +138,7 @@ Contraseña: SteamVerdeAdmin2026!
 
 Entra con esa cuenta para abrir el panel de administración y gestionar productos, categorías y estados de pedidos. La cuenta se crea solo si no existe; si ya cambiaste su contraseña, usa la nueva.
 
-También puedes importar `postman/Steam-Verde.postman_collection.json` en Postman. La colección agrupa ejemplos para autenticación, catálogo, cliente y administrador. Los inicios de sesión guardan el token para las peticiones protegidas.
+También puedes importar `postman/Steam-Verde.postman_collection.json` y `postman/Steam-Verde-Local.postman_environment.json` en Postman. Selecciona el entorno **Steam Verde - Local** en el selector de ambientes; contiene `baseUrl`, `token` y `adminToken`. Las solicitudes de login guardan los JWT en el entorno activo para reutilizarlos en las rutas protegidas. La colección agrupa ejemplos para autenticación, catálogo, cliente, administrador y casos de error.
 
 Para consultar la base con SSMS, conecta a `localhost\\SQLEXPRESS` o `.` con autenticación de Windows y abre la base `SteamVerdeDb`. Las tablas aparecen después del primer inicio correcto de la API.
 
