@@ -104,7 +104,8 @@ function validateAddress(body) {
 
 async function handler(req, res) {
   const pathname = new URL(req.url, 'http://vercel.local').pathname.replace(/\/+$/, '') || '/'
-  const path = pathname.startsWith('/api/') ? pathname.slice(5) : pathname.replace(/^\//, '')
+  const routeParam = req.query?.path
+  const path = (Array.isArray(routeParam) ? routeParam.join('/') : routeParam || (pathname.startsWith('/api/') ? pathname.slice(5) : pathname.replace(/^\//, ''))).replace(/^\/+|\/+$/g, '')
   const method = req.method || 'GET'
   const query = new URL(req.url, 'http://vercel.local').searchParams
   const segments = path.split('/').filter(Boolean)
