@@ -125,10 +125,6 @@ node --check .\lib\vercel-security.js
 
 - **La tienda no conecta con la API publicada:** confirma que el deploy incluya `api/[...path].js` y que `/api/health` responda.
 - **Error de conexión a PostgreSQL:** revisa `POSTGRES_URL`, TLS y que la base permita conexiones desde las funciones de Vercel.
-- **No aparece la cuenta de Jahir:** define `SEED_ADMIN_JAHIR_PASSWORD` y confirma que la base no tenga ya ese correo. El sembrado no restablece cuentas existentes.
+- **No aparece la cuenta del profesor Jahir:** define `SEED_ADMIN_JAHIR_PASSWORD` y confirma que la base no tenga ya ese correo. El sembrado no restablece cuentas existentes.
 - **No aparece el catálogo en una base vacía:** revisa los logs de la función de Vercel; la primera llamada inicializa el esquema y siembra los productos.
 - **No se puede iniciar sesión con la contraseña de demostración tras importar una base:** define la contraseña correspondiente a la cuenta existente; los hashes no se reemplazan al desplegar.
-
-## Seguridad
-
-No subas `appsettings.Development.json`, credenciales PostgreSQL ni `JWT_SECRET`. Las variables de producción se guardan en Vercel. Los archivos `node_modules`, `dist`, `bin`, `obj` y `.vercel` son generados o locales y están ignorados por Git.
