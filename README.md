@@ -1,171 +1,111 @@
 # Steam Verde
 
-Steam Verde es una tienda de videojuegos hecha con React y ASP.NET Core. El sitio obtiene los juegos, cuentas, direcciones, carritos y pedidos de una API REST; la API guarda la información en SQL Server.
+Tienda de videojuegos construida con React y Vite. El sitio y la API viven en el mismo proyecto y dominio de Vercel: Vercel sirve el frontend estático y ejecuta la API mediante funciones Node.js bajo `/api`. La API usa PostgreSQL para guardar cuentas, catálogo, existencias, carritos y pedidos.
 
-Esta guía explica cómo preparar una computadora nueva, iniciar el proyecto, probar sus funciones y resolver los problemas de arranque más comunes.
+> La base PostgreSQL necesita un proveedor conectado a Vercel, como Neon. Vercel ejecuta la tienda y las funciones de API; el servicio PostgreSQL guarda los datos.
 
-## 1. Requisitos
+## Requisitos
 
-Instala estas herramientas antes de ejecutar los comandos:
+- Git y Node.js LTS con npm.
+- Para desplegar, una cuenta de Vercel y PostgreSQL conectado al proyecto (por ejemplo, Neon).
+- .NET 10 SDK solo si se quiere ejecutar localmente la API ASP.NET existente o usar la herramienta de copia desde SQL Server.
+- pgAdmin es opcional para consultar una base PostgreSQL.
 
-- **Git**, para clonar el repositorio.
-- **Node.js LTS y npm**, para instalar y ejecutar el frontend.
-- **.NET 10 SDK**, para compilar y ejecutar la API.
-- **SQL Server Express**, con una instancia llamada `SQLEXPRESS`, y **SQL Server Management Studio (SSMS)** si quieres consultar las tablas.
-- **Visual Studio Code** es opcional; puedes usar cualquier editor.
-
-Comprueba que Git, Node, npm y .NET estén disponibles en PowerShell:
-
-```powershell
-git --version
-node --version
-npm --version
-dotnet --list-sdks
-```
-
-La lista de SDK de .NET debe incluir una versión `10.0.x`. Para comprobar el servicio de SQL Server Express:
-
-```powershell
-Get-Service -Name 'MSSQL$SQLEXPRESS'
-```
-
-Si aparece detenido, abre PowerShell como administrador e inícialo:
-
-```powershell
-Start-Service -Name 'MSSQL$SQLEXPRESS'
-```
-
-La base de datos no se descarga ni se sube a Git. SQL Server la crea en la primera ejecución de la API. Las migraciones y los datos iniciales sí están en el repositorio.
-
-## 2. Clonar el repositorio
-
-Abre PowerShell en la carpeta donde guardarás el proyecto y ejecuta:
+## Clonar y ejecutar localmente
 
 ```powershell
 git clone https://github.com/eml-rdz/SteamVerde.git
 cd SteamVerde
-```
-
-`git clone` descarga los archivos del proyecto. `cd SteamVerde` entra a la carpeta que contiene `package.json` y `backend`.
-
-Si ya tienes el proyecto clonado, no vuelvas a clonarlo: abre PowerShell en su carpeta. Puedes confirmar que estás en la ubicación correcta con:
-
-```powershell
-Get-Location
-Get-ChildItem
-```
-
-Debes ver `package.json`, `.env`, `src` y la carpeta `backend`.
-
-## 3. Preparar e iniciar la API
-
-Desde la carpeta raíz del proyecto, restaura los paquetes de .NET:
-
-```powershell
-dotnet restore .\backend\SteamVerde.Api\SteamVerde.Api.csproj
-```
-
-`dotnet restore` descarga las dependencias declaradas por la API. Luego inicia el backend:
-
-```powershell
-dotnet run --project .\backend\SteamVerde.Api\SteamVerde.Api.csproj --launch-profile http
-```
-
-Deja esta terminal abierta. La API escucha en `http://localhost:5155`. Al arrancar:
-
-1. Se conecta a SQL Server Express usando la instancia `SQLEXPRESS`.
-2. Crea la base `SteamVerdeDb` si todavía no existe y aplica las migraciones versionadas.
-3. Carga seis categorías y 15 videojuegos si el catálogo está vacío.
-4. Crea la cuenta de administración local si todavía no existe.
-
-Comprueba que la API esté activa visitando `http://localhost:5155/api/health`. La respuesta debe indicar `status: ok`. La documentación interactiva de los endpoints está en `http://localhost:5155/swagger`.
-
-### Si tu SQL Server usa otra instancia
-
-La configuración incluida espera `Server=.\\SQLEXPRESS`. Si tu instancia tiene otro nombre, crea una configuración local que Git ignora. Desde la raíz del proyecto:
-
-```powershell
-Copy-Item .\backend\SteamVerde.Api\appsettings.Development.example.json .\backend\SteamVerde.Api\appsettings.Development.json
-```
-
-Abre `backend/SteamVerde.Api/appsettings.Development.json` y agrega o modifica la sección `ConnectionStrings` con el nombre de tu instancia. Por ejemplo:
-
-```json
-{
-  "ConnectionStrings": {
-    "DefaultConnection": "Server=localhost\\TU_INSTANCIA;Database=SteamVerdeDb;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True"
-  },
-  "Jwt": {
-    "Secret": "clave-local-de-desarrollo-de-al-menos-32-caracteres"
-  },
-  "SeedAdmin": {
-    "Email": "admin@steamverde.local",
-    "Password": "SteamVerdeAdmin2026!"
-  }
-}
-```
-
-Conserva las comas y llaves del formato JSON. Este archivo es local y no se debe subir al repositorio. La configuración normal de `SQLEXPRESS` no requiere crear este archivo.
-
-## 4. Preparar e iniciar el frontend
-
-Abre una **segunda** ventana de PowerShell en la raíz del proyecto. Instala las dependencias de JavaScript:
-
-```powershell
 npm ci
-```
-
-`npm ci` instala las versiones guardadas en `package-lock.json`. El archivo `.env` ya está incluido y apunta a la API local en el puerto `5155`; por eso no necesitas crearlo ni editarlo para desarrollo local.
-
-Inicia el sitio:
-
-```powershell
 npm run dev
 ```
 
-Abre `http://localhost:5173` en el navegador. Mantén abiertas las dos terminales: una ejecuta la API y la otra el frontend. Para apagar cualquiera, vuelve a su terminal y presiona `Ctrl+C`.
+Con `npm run dev`, el frontend de Vite usa la API ASP.NET local en `http://localhost:5155`. En otra terminal, configura PostgreSQL en el archivo ignorado `backend/SteamVerde.Api/appsettings.Development.json` y ejecuta:
 
-## 5. Iniciar sesión y probar la tienda
-
-En la página puedes crear una cuenta de cliente desde **Crear cuenta**. El catálogo, búsqueda, filtros, detalle de juegos, carrito, direcciones, checkout, pedidos y perfil usan la API.
-
-La cuenta administrativa local de demostración es:
-
-```text
-Correo: admin@steamverde.local
-Contraseña: SteamVerdeAdmin2026!
+```powershell
+dotnet restore .\backend\SteamVerde.Api\SteamVerde.Api.csproj
+dotnet run --project .\backend\SteamVerde.Api\SteamVerde.Api.csproj --launch-profile http
 ```
 
-Entra con esa cuenta para abrir el panel de administración y gestionar productos, categorías y estados de pedidos. La cuenta se crea solo si no existe; si ya cambiaste su contraseña, usa la nueva.
+Abre `http://localhost:5173`. La API aplica las migraciones al arrancar. Si creas una base local nueva, crea primero `SteamVerdeDb` en pgAdmin. La contraseña de PostgreSQL va solo en `appsettings.Development.json`, que `.gitignore` excluye.
 
-También puedes importar `postman/Steam-Verde.postman_collection.json` y `postman/Steam-Verde-Local.postman_environment.json` en Postman. Selecciona el entorno **Steam Verde - Local** en el selector de ambientes; contiene `baseUrl`, `token` y `adminToken`. Las solicitudes de login guardan los JWT en el entorno activo para reutilizarlos en las rutas protegidas. La colección agrupa ejemplos para autenticación, catálogo, cliente, administrador y casos de error.
+Para probar localmente la función Node de Vercel en lugar de la API ASP.NET, configura en la terminal `POSTGRES_URL` y `JWT_SECRET` y ejecuta `npx vercel dev` desde la raíz. Requiere iniciar sesión en Vercel. La variable `SEED_ADMIN_JAHIR_PASSWORD` habilita el sembrado local del administrador cuando no exista.
 
-Para consultar la base con SSMS, conecta a `localhost\\SQLEXPRESS` o `.` con autenticación de Windows y abre la base `SteamVerdeDb`. Las tablas aparecen después del primer inicio correcto de la API.
+## Desplegar todo desde un proyecto Vercel
 
-## 6. Qué hace cada parte
+1. Sube el repositorio a GitHub y en Vercel selecciona **Add New → Project** para importar `SteamVerde`.
+2. Deja el directorio raíz como raíz del repositorio. `vercel.json` define `npm run build`, el directorio `dist` y la reescritura SPA para que funcionen las rutas del frontend.
+3. Conecta PostgreSQL desde Vercel Marketplace/Neon. Asegúrate de que la cadena de conexión esté disponible como `POSTGRES_URL` (también se acepta `DATABASE_URL`). Usa la cadena pooled recomendada por el proveedor.
+4. En **Settings → Environment Variables**, configura:
 
-```text
-src/                         Sitio React: pantallas, rutas y estilos
-src/components/              Encabezado y componentes reutilizables
-src/context/                 Sesión y carrito compartidos entre pantallas
-src/pages/                   Catálogo, cuenta, compra y panel de administración
-src/services/                Solicitudes HTTP al backend
-backend/SteamVerde.Api/      API REST en ASP.NET Core
-backend/.../Controllers/     Reciben las solicitudes HTTP
-backend/.../Services/        Aplican las reglas y validaciones del negocio
-backend/.../Data/            Entity Framework, repositorio y datos iniciales
-backend/.../Models/          Entidades que representan la información guardada
-backend/.../Migrations/      Cambios versionados de las tablas de SQL Server
-postman/                     Peticiones listas para importar en Postman
+   | Variable | Uso |
+   |---|---|
+   | `POSTGRES_URL` | Conexión TLS a PostgreSQL; mantenla como secreto. |
+   | `JWT_SECRET` | Secreto aleatorio de al menos 32 caracteres para firmar tokens. |
+   | `SEED_ADMIN_JAHIR_PASSWORD` | Contraseña para crear `jahir@administrador.com` si no existe en la base. |
+
+   `SEED_ADMIN_JAHIR_EMAIL` es opcional y por defecto vale `jahir@administrador.com`. `JWT_ISSUER` y `JWT_AUDIENCE` también son opcionales; usan los valores `SteamVerde.Api` y `SteamVerde.Client`.
+
+5. Guarda las variables y despliega. La primera solicitud a la API crea las tablas que falten y carga categorías/juegos solo si el catálogo está vacío. Comprueba `https://TU-PROYECTO.vercel.app/api/health`, el catálogo en `/api/productos`, y después inicia sesión.
+
+La API y el frontend comparten el dominio de Vercel: en producción el navegador usa rutas relativas `/api/...`; no hay que configurar una URL de Render ni CORS entre dominios. Vercel ejecuta las funciones Node, mientras el proveedor PostgreSQL mantiene los datos. Tras conectar GitHub, cada push a la rama de producción puede desplegar el proyecto automáticamente.
+
+### Conservar la base local existente
+
+Si se quiere usar en Neon la base PostgreSQL local que ya contiene juegos, existencias y la cuenta de Jahir, exporta `SteamVerdeDb` desde pgAdmin e impórtala en la base Neon antes de desplegar. Comprueba que el respaldo incluya esquema y datos. La API crea tablas faltantes, no borra el contenido existente y solo agrega el administrador si ese correo no está ya registrado. No pongas credenciales en Git.
+
+Si partes de la antigua base SQL Server, primero usa `backend/SteamVerde.DataMigration` para copiar sus registros a una PostgreSQL vacía; después exporta/restaura esa base en el PostgreSQL conectado a Vercel.
+
+## Cuentas de administrador
+
+- Local ASP.NET: `admin@steamverde.local` / `SteamVerdeAdmin2026!`.
+- Jahir: `jahir@administrador.com` / define `jahiradmin` como `SEED_ADMIN_JAHIR_PASSWORD` para una base nueva de demostración. En una base existente se conserva el hash de contraseña guardado.
+
+El sembrado no sustituye contraseñas de cuentas existentes. En un despliegue público elige una contraseña segura y guárdala como variable secreta de Vercel.
+
+## Rutas de API
+
+Las funciones en `api/[...path].js` implementan los endpoints que consume el frontend:
+
+- `/api/health`
+- `/api/auth/registro`, `/api/auth/login`, `/api/auth/perfil`
+- `/api/productos` y `/api/categorias`
+- `/api/carrito` y `/api/carrito/items`
+- `/api/direcciones`
+- `/api/pedidos` y `/api/admin/pedidos`
+- `/api/admin/resumen`
+
+Las rutas protegidas validan JWT. Las operaciones de administrador requieren el rol `Administrador`. Las compras se guardan en transacción, descuentan inventario y vacían el carrito; cancelar un pedido permitido devuelve las existencias. El pago es simulado.
+
+## Base de datos e inventario
+
+El sembrado en `lib/vercel-db.js` conserva los 15 juegos y el inventario actual: ARC Raiders, HELLDIVERS 2, Resident Evil 2–4, Elden Ring, Cyberpunk 2077, Baldur's Gate 3, Hades, Hollow Knight, Stardew Valley, Red Dead Redemption 2, The Witcher 3, God of War e It Takes Two.
+
+En pgAdmin, abre el Query Tool y consulta:
+
+```sql
+SELECT "Id", "Nombre", "Stock"
+FROM "Productos"
+ORDER BY "Id";
 ```
 
-El navegador llama a la API usando JSON. Para las funciones de usuario, la API exige un token JWT; para el panel, también exige el rol de administrador. Los controladores delegan el trabajo a servicios, y estos acceden a SQL Server mediante el repositorio y Entity Framework Core.
+También se puede importar `postman/Steam-Verde.postman_collection.json` para revisar endpoints. En local la URL base es `http://localhost:5155`; en Vercel es el dominio del proyecto.
 
-La API valida existencias y calcula los importes del carrito y del pedido. Al confirmar una compra, guarda los productos y sus precios, descuenta el inventario y vacía el carrito dentro de una transacción. El pago del proyecto es simulado; no se ingresan datos bancarios reales.
+## Estructura
 
-## 7. Comandos de revisión y mantenimiento
+```text
+src/                              React, vistas, componentes y estilos
+src/services/                     Consumo HTTP de la API
+api/[...path].js                  Función serverless con endpoints de tienda
+lib/vercel-db.js                  PostgreSQL, esquema y datos iniciales
+lib/vercel-security.js            Hash de contraseñas y JWT
+backend/SteamVerde.Api/           API ASP.NET conservada para desarrollo local
+backend/SteamVerde.DataMigration/ Herramienta de copia de datos SQL Server a PostgreSQL
+postman/                          Colección y entorno Postman
+vercel.json                       Construcción y rutas SPA en Vercel
+```
 
-Ejecuta estos comandos desde la raíz cuando quieras verificar que el proyecto compila:
+## Comprobaciones
 
 ```powershell
 npm run lint
@@ -173,28 +113,22 @@ npm run build
 dotnet build .\backend\SteamVerde.Api\SteamVerde.Api.csproj
 ```
 
-`npm run lint` busca problemas de estilo y código en React. `npm run build` genera la versión de producción del frontend en `dist`. `dotnet build` compila la API.
-
-Las migraciones existentes se aplican automáticamente al iniciar la API. Si en el futuro modificas entidades y necesitas crear una migración nueva, usa:
+Para revisar formato de sintaxis de las funciones Node:
 
 ```powershell
-cd .\backend\SteamVerde.Api
-dotnet tool restore
-dotnet tool run dotnet-ef migrations add NombreDelCambio
-cd ..\..
+node --check ".\api\[...path].js"
+node --check .\lib\vercel-db.js
+node --check .\lib\vercel-security.js
 ```
 
-`dotnet tool restore` instala la versión local de Entity Framework definida por el repositorio. `migrations add` crea los archivos que describen el cambio de esquema; conserva esos archivos en Git para que los demás puedan actualizar su base.
+## Solución de problemas
 
-## 8. Solución de problemas
+- **La tienda no conecta con la API publicada:** confirma que el deploy incluya `api/[...path].js` y que `/api/health` responda.
+- **Error de conexión a PostgreSQL:** revisa `POSTGRES_URL`, TLS y que la base permita conexiones desde las funciones de Vercel.
+- **No aparece la cuenta de Jahir:** define `SEED_ADMIN_JAHIR_PASSWORD` y confirma que la base no tenga ya ese correo. El sembrado no restablece cuentas existentes.
+- **No aparece el catálogo en una base vacía:** revisa los logs de la función de Vercel; la primera llamada inicializa el esquema y siembra los productos.
+- **No se puede iniciar sesión con la contraseña de demostración tras importar una base:** define la contraseña correspondiente a la cuenta existente; los hashes no se reemplazan al desplegar.
 
-- **La API no inicia o muestra error de conexión:** confirma que SQL Server Express esté instalado y que `MSSQL$SQLEXPRESS` esté iniciado. Revisa el nombre de instancia en la configuración.
-- **El navegador no conecta con la API:** inicia primero la API y comprueba `http://localhost:5155/api/health`. Revisa que `.env` contenga `VITE_API_URL=http://localhost:5155`; si cambias esa URL, reinicia Vite.
-- **No abre `localhost:5155` o `localhost:5173`:** verifica que ambas terminales sigan ejecutándose y que ningún otro proceso esté usando esos puertos.
-- **Faltan paquetes de JavaScript:** desde la raíz ejecuta `npm ci`.
-- **Faltan paquetes de .NET:** desde la raíz ejecuta `dotnet restore .\backend\SteamVerde.Api\SteamVerde.Api.csproj`.
-- **Cambiaste de computadora y no aparece tu cuenta o tus pedidos:** las cuentas y compras viven en la base local de SQL Server. Clonar el código no copia la base de datos de otra computadora.
+## Seguridad
 
-## Configuración local y seguridad
-
-`appsettings.Development.json`, `node_modules`, `dist`, `bin` y `obj` son archivos locales o generados y se excluyen de Git. `.env` se incluye para que el frontend local encuentre la API. La clave JWT y la cuenta predeterminadas son solo para desarrollo; no ejecutes el perfil `Development` en producción ni uses esas credenciales en un sitio publicado.
+No subas `appsettings.Development.json`, credenciales PostgreSQL ni `JWT_SECRET`. Las variables de producción se guardan en Vercel. Los archivos `node_modules`, `dist`, `bin`, `obj` y `.vercel` son generados o locales y están ignorados por Git.

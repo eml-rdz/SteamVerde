@@ -17,7 +17,7 @@ public sealed class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbConte
             .Build();
         var connection = configuration.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("Falta ConnectionStrings:DefaultConnection.");
-        var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(connection).Options;
+        var options = new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection).Options;
         return new AppDbContext(options);
     }
 

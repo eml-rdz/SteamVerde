@@ -16,6 +16,7 @@ dist-ssr
 .nuget/packages/
 .dotnet-cli/
 .dotnet-appdata/
+.vercel/
 backend/**/bin/
 backend/**/obj/
 backend/**/appsettings.Development.json

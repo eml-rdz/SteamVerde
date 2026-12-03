@@ -42,24 +42,31 @@ public static class SeedData
             await db.SaveChangesAsync();
         }
 
-        var adminEmail = configuration["SeedAdmin:Email"]?.Trim().ToLowerInvariant();
-        var adminPassword = configuration["SeedAdmin:Password"];
-        if (!string.IsNullOrWhiteSpace(adminEmail) && !string.IsNullOrWhiteSpace(adminPassword) &&
-            !await db.Usuarios.AnyAsync(user => user.Email == adminEmail))
+        var adminAccounts = new[]
         {
+            (Email: configuration["SeedAdmin:Email"], Password: configuration["SeedAdmin:Password"], Nombre: "Admin", Apellidos: "Steam Verde"),
+            (Email: configuration["SeedAdminJahir:Email"], Password: configuration["SeedAdminJahir:Password"], Nombre: "Jahir", Apellidos: "Administrador")
+        };
+
+        foreach (var account in adminAccounts)
+        {
+            var adminEmail = account.Email?.Trim().ToLowerInvariant();
+            if (string.IsNullOrWhiteSpace(adminEmail) || string.IsNullOrWhiteSpace(account.Password) ||
+                await db.Usuarios.AnyAsync(user => user.Email == adminEmail)) continue;
+
             db.Usuarios.Add(new Usuario
             {
-                Nombre = "Admin",
-                Apellidos = "Steam Verde",
+                Nombre = account.Nombre,
+                Apellidos = account.Apellidos,
                 Email = adminEmail,
-                PasswordHash = passwords.Hash(adminPassword),
+                PasswordHash = passwords.Hash(account.Password),
                 Telefono = "0000000000",
                 Rol = "Administrador",
                 FechaRegistro = DateTimeOffset.UtcNow,
                 Activo = true
             });
-            await db.SaveChangesAsync();
         }
+        await db.SaveChangesAsync();
     }
 
     private static Producto Product(string name, string developer, int categoryId, decimal price, int stock, int appId, string description, DateTimeOffset date) => new()

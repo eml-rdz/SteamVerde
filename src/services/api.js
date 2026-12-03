@@ -1,9 +1,9 @@
 import { getToken } from './sessionStorage'
 
-const API_URL = (import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:5155' : '')).replace(/\/$/, '')
+const localApi = import.meta.env.DEV && window.location.port === '5173' ? 'http://localhost:5155' : ''
+const API_URL = (import.meta.env.PROD ? '' : (import.meta.env.VITE_API_URL || localApi)).replace(/\/$/, '')
 
 export async function apiRequest(path, options = {}) {
-  if (!API_URL) throw new Error('Configura VITE_API_URL para conectar con la API.')
   let response
   try {
     response = await fetch(`${API_URL}${path}`, {

@@ -23,12 +23,14 @@ if (builder.Environment.IsDevelopment())
 {
     builder.Configuration["SeedAdmin:Email"] ??= "admin@steamverde.local";
     builder.Configuration["SeedAdmin:Password"] ??= "SteamVerdeAdmin2026!";
+    builder.Configuration["SeedAdminJahir:Email"] ??= "jahir@administrador.com";
+    builder.Configuration["SeedAdminJahir:Password"] ??= "jahiradmin";
 }
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException("Falta ConnectionStrings:DefaultConnection.");
 
-builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer(connectionString));
+builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddSingleton<PasswordService>();
 builder.Services.AddSingleton<JwtTokenService>();
 builder.Services.AddScoped<IAppRepository, EfAppRepository>();
@@ -82,7 +84,6 @@ await using (var scope = app.Services.CreateAsyncScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     var passwords = scope.ServiceProvider.GetRequiredService<PasswordService>();
-    await LegacyDatabaseAdoption.AdoptIfNeededAsync(db);
     await db.Database.MigrateAsync();
     await SeedData.InitializeAsync(db, app.Configuration, passwords);
 }
